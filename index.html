@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Jardin">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Sellbird Jardin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#15803d">
+<style>
+:root{--bg:#f3f7f2;--card:#fff;--ink:#15241a;--muted:#5d6b62;--line:#e1e8e0;--accent:#15803d;--accent-soft:#e3f4e8;--ok:#15803d;--ok-soft:#dcf3e3;--warn:#b45309;--warn-soft:#fdf0dc;--bad:#b91c1c;--bad-soft:#fde4e4;--info:#1d4ed8;--info-soft:#e4ecfd}
+*{box-sizing:border-box}
+html{font-size:calc(15px * var(--taille,1))}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;font-size:1rem}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:#fff;border-bottom:1px solid var(--line);padding:8px 18px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:1.25rem;margin:0;display:flex;align-items:center;gap:9px;font-weight:800;white-space:nowrap}
+header h1 img{width:32px;height:32px;border-radius:9px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin:0 auto}
+nav button{border:0;background:transparent;color:var(--muted);padding:8px 13px;border-radius:11px;font-weight:600;cursor:pointer;display:flex;gap:6px;align-items:center}
+nav button:hover{background:#f0f5ef;color:var(--ink)}
+nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+nav button em{font-style:normal;font-size:.72rem;background:var(--warn);color:#fff;border-radius:99px;padding:0 6px}
+nav button em:empty{display:none}
+.tag{font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:99px;background:#f0f5ef;color:var(--muted);white-space:nowrap}
+main{padding:16px 18px 50px;max-width:1300px;margin:0 auto}
+.vue{display:none}.vue.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:1.1rem;margin:0 0 10px}.card h3{font-size:1rem;margin:14px 0 8px}
+.grid2{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:14px;align-items:start}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}.grid2>*,.cols>*{min-width:0}}
+.btn{border:0;background:var(--accent);color:#fff;border-radius:10px;padding:8px 13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.97)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.sec:hover{background:#f6faf5}
+.btn.danger{background:#fff;color:var(--bad);border:1px solid #f1c4c4}
+.btn.petit{padding:4px 9px;font-size:.87rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.boutons{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+label.ch{display:flex;flex-direction:column;gap:3px;font-size:.85rem;color:var(--muted);font-weight:600}
+label.ch input,label.ch select,label.ch textarea{font-weight:400;color:var(--ink)}
+input,select,textarea{border:1px solid #cfd9ce;border-radius:9px;padding:7px 9px;background:#fff;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+label.coche{display:flex;gap:8px;align-items:center;cursor:pointer}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.form .large{grid-column:1/-1}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+td.n,th.n{text-align:right;white-space:nowrap}
+td input{width:100%}td input.n{text-align:right;max-width:100px}
+.tab-wrap{overflow-x:auto}
+.liste button.item{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 12px;margin-bottom:6px;cursor:pointer}
+.liste button.item:hover{border-color:var(--accent)}
+.liste button.item.on{border-color:var(--accent);background:var(--accent-soft)}
+.liste .sous{font-size:.83rem;color:var(--muted)}
+.muted{color:var(--muted)}.petit{font-size:.85rem}
+.badge{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;background:#eef2ee;color:var(--muted);white-space:nowrap}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}.badge.bad{background:var(--bad-soft);color:var(--bad)}.badge.info{background:var(--info-soft);color:var(--info)}
+.note{border-radius:12px;padding:10px 13px;margin:10px 0;background:var(--info-soft);font-size:.92rem}
+.note.warn{background:var(--warn-soft)}.note.bad{background:var(--bad-soft)}.note.ok{background:var(--ok-soft)}
+.note b:first-child{display:block;margin-bottom:2px}
+.hello{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.hello h2{font-size:1.7rem;margin:0}.hello p{margin:2px 0 0;color:var(--muted)}
+.todo{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 13px;margin-bottom:7px;cursor:pointer}
+.todo:hover{border-color:var(--accent)}.todo .e{font-size:1.3rem}.todo .go{margin-left:auto;color:var(--muted);font-size:1.3rem}
+.vide{padding:14px;text-align:center;color:var(--muted)}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.chiffre{border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:#fff}
+.chiffre span{display:block;font-size:.82rem;color:var(--muted);font-weight:600}.chiffre b{font-size:1.35rem}
+.jauge{margin:10px 0}.jauge .t{display:flex;justify-content:space-between;font-size:.87rem;gap:8px;flex-wrap:wrap}
+.jauge .barre{height:10px;background:#e8eee7;border-radius:99px;overflow:hidden;margin-top:4px}
+.jauge .barre i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.jauge.warn .barre i{background:var(--warn)}.jauge.bad .barre i{background:var(--bad)}
+.zone{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fbfdfb}
+.zone .tete{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.zone .tete b{font-size:1rem}.zone .tete input{flex:1;min-width:140px}
+.zone .champs{display:flex;gap:8px;flex-wrap:wrap}.zone .champs label{display:flex;flex-direction:column;font-size:.8rem;color:var(--muted);font-weight:600}
+.zone .champs input{width:110px}
+.ajout-zones{display:flex;gap:6px;flex-wrap:wrap}
+.choix-presta{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:6px}
+.choix-presta label{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+.choix-presta input.pass{width:58px}
+.jour{border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 11px;min-height:90px}
+.jour h3{margin:0 0 6px;font-size:.95rem;text-transform:capitalize}.jour.auj{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.semaine{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.inter{border-left:4px solid var(--accent);background:#f6faf5;border-radius:8px;padding:6px 9px;margin-bottom:6px;font-size:.9rem}
+.inter.fait{border-color:#9db4a3;opacity:.75}.inter .boutons{margin-top:5px}
+.totaux{margin-left:auto;max-width:340px}.totaux td{border:0;padding:3px 6px}.totaux tr.fort td{font-weight:800;font-size:1.05rem;border-top:1px solid var(--line)}
+.ligne-etat{display:flex;gap:10px;align-items:flex-start;margin:6px 0}.ligne-etat .e{font-size:1.1rem}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#15241a;color:#fff;padding:10px 16px;border-radius:12px;box-shadow:0 8px 24px #0003;transition:opacity .5s,transform .5s;max-width:90vw}
+.toast.out{opacity:0;transform:translateY(10px)}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:99;overflow:hidden}
+.confetti i{position:absolute;top:-30px;font-style:normal;font-size:22px;animation:tombe 2.6s ease-in forwards}
+@keyframes tombe{to{transform:translateY(105vh) rotate(540deg)}}
+#maj{position:fixed;bottom:16px;right:16px;z-index:90;background:#fff;border:1px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px #0002}
+.overlay{position:fixed;inset:0;background:#0007;z-index:80;display:none;align-items:center;justify-content:center;padding:14px}
+.overlay.on{display:flex}
+.overlay .boite{background:#fff;border-radius:16px;padding:18px;max-width:640px;width:100%;max-height:94vh;overflow:auto}
+#sign-pad{width:100%;height:180px;border:2px dashed #b8c9b9;border-radius:12px;touch-action:none;background:#fff}
+details>summary{cursor:pointer;font-weight:700}
+@media(max-width:760px){
+  header{padding:calc(6px + env(safe-area-inset-top)) 12px 6px}header h1{font-size:1.05rem}header h1 img{width:26px;height:26px}#tag-version{display:none}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);margin:0;padding:3px 2px calc(3px + env(safe-area-inset-bottom));justify-content:space-around;flex-wrap:nowrap;gap:0;z-index:30;box-shadow:0 -2px 10px #0001}
+  nav button{flex-direction:column;gap:0;font-size:.66rem;padding:5px 1px;flex:1;min-width:0;border-radius:9px;position:relative}
+  nav button .i{font-size:1.25rem;line-height:1.2}
+  nav button em{position:absolute;top:1px;right:calc(50% - 22px)}
+  main{padding:10px 10px calc(86px + env(safe-area-inset-bottom))}
+  .card{padding:13px 12px;border-radius:14px;margin-bottom:10px}
+  input,select,textarea{font-size:16px}
+  .hello h2{font-size:1.35rem}.hello .boutons{width:100%}.hello .boutons .btn{flex:1}
+  .form{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}
+  .semaine{grid-template-columns:1fr}
+  .btn{padding:10px 13px}.btn.petit{padding:7px 10px}
+  #toasts{bottom:calc(84px + env(safe-area-inset-bottom))}
+  #maj{bottom:calc(84px + env(safe-area-inset-bottom));left:10px;right:10px}
+  .zone .champs input{width:96px}
+  td,th{padding:6px 5px}
+}
+.retour{margin-bottom:10px}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+@media print{header,nav,.boutons{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="icon-192.png" alt="">Sellbird Jardin</h1>
+  <nav id="nav">
+    <button data-vue="accueil"><span class="i">🏡</span><span>Accueil</span></button>
+    <button data-vue="clients"><span class="i">👤</span><span>Clients</span></button>
+    <button data-vue="devis"><span class="i">📝</span><span>Devis</span> <em id="nb-devis"></em></button>
+    <button data-vue="planning"><span class="i">📅</span><span>Planning</span> <em id="nb-planning"></em></button>
+    <button data-vue="factures"><span class="i">🧾</span><span>Factures</span> <em id="nb-factures"></em></button>
+    <button data-vue="compta"><span class="i">📒</span><span>Compta</span></button>
+    <button data-vue="reglages"><span class="i">⚙️</span><span>Réglages</span></button>
+  </nav>
+  <span class="tag" id="tag-version"></span>
+</header>
+<main>
+  <section class="vue" id="v-accueil"></section>
+  <section class="vue" id="v-clients"></section>
+  <section class="vue" id="v-devis"></section>
+  <section class="vue" id="v-planning"></section>
+  <section class="vue" id="v-factures"></section>
+  <section class="vue" id="v-compta"></section>
+  <section class="vue" id="v-reglages"></section>
+</main>
+<div id="toasts"></div>
+<div id="maj" hidden>🌿 Une nouvelle version de Sellbird Jardin est prête. <button class="btn petit" onclick="location.reload()">Redémarrer</button></div>
+<div class="overlay" id="demande">
+  <div class="boite" style="max-width:420px">
+    <h2 style="margin-top:0"></h2>
+    <div class="champs" style="display:grid;gap:10px"></div>
+    <div class="boutons"><button class="btn" id="demande-ok">Valider</button><button class="btn sec" id="demande-annuler">Annuler</button></div>
+  </div>
+</div>
+<div class="overlay" id="sign-overlay">
+  <div class="boite">
+    <h2 id="sign-titre" style="margin-top:0">Signature du devis</h2>
+    <p class="petit muted" id="sign-info"></p>
+    <label class="ch">Nom et prénom du client<input id="sign-nom"></label>
+    <p class="petit">Signez dans le cadre, avec le doigt ou la souris :</p>
+    <canvas id="sign-pad"></canvas>
+    <label class="coche" style="margin-top:8px"><input type="checkbox" id="sign-ok"><span id="sign-ok-txt"></span></label>
+    <label class="coche" id="sign-anticipe-l" style="margin-top:6px"><input type="checkbox" id="sign-anticipe"><span>Je demande que les travaux commencent avant la fin du délai de rétractation de 14 jours.</span></label>
+    <div class="boutons"><button class="btn" id="sign-valider">Valider la signature</button><button class="btn sec" id="sign-effacer">Effacer</button><button class="btn sec" id="sign-annuler">Annuler</button></div>
+  </div>
+</div>
+<script src="donnees-disque.js"></script>
+<script src="metier.js"></script>
+<script src="socle.js"></script>
+<script src="pdf.js"></script>
+<script src="ecrans.js"></script>
+</body>
+</html>
