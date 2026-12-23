@@ -2,7 +2,7 @@
    Les données vivent dans root (un seul objet). Sur le PC installé (Sellbird Jardin.exe), elles sont écrites dans
    Documents\Sellbird Jardin\donnees.json ; dans un simple navigateur, elles restent dans le navigateur. */
 'use strict';
-const APP_VERSION = '1.2 (14/12/2026)';
+const APP_VERSION = '1.3 (23/12/2026)';
 const STORE = 'sellbird-jardin';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];

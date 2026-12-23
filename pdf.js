@@ -78,7 +78,7 @@ function formulaireRetractation() {
 async function pdfDevis(d) {
   const c = root.clients.find(x => x.id === d.client), t = totaux(d);
   const content = [
-    ...entete('Devis', d.num, [['Date', fmtD(d.date)], ...(d.debut ? [['Début prévu', fmtD(d.debut)]] : [])], c),
+    ...entete('Devis', d.num, [['Date', fmtD(d.date)], ...(d.version > 1 ? [['Version', `${d.version} (remplace la précédente)`]] : []), ...(d.debut ? [['Début prévu', fmtD(d.debut)]] : [])], c),
     { text: [{ text: 'Objet : ', bold: true }, (d.objet || 'Travaux d\'entretien du jardin') + '.'], margin: [0, 0, 0, 8] },
     tableauLignes(d), blocTotaux(t),
     d.signature ? { margin: [0, 16, 0, 0], unbreakable: true, table: { widths: [170, '*'], body: [[{ image: d.signature.img, width: 160, margin: [4, 4, 4, 4] },

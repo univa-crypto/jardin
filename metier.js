@@ -97,12 +97,28 @@ function quantite(p, z) {
   if (p.unite === 'm²') return { qte: n('surface'), k: 1 };
   return { qte: 1, k: 1 };
 }
+const arrondiPu = v => v < 1 ? Math.round(v * 1000) / 1000 : r2(v);   // prix au m² : 3 décimales (0,072 €)
 // une ligne de devis à partir d'une prestation et d'une zone
 function ligneDepuis(p, z, passages) {
   const q = z ? quantite(p, z) : { qte: 1, k: 1 };
-  const v = prixUnitaire(p) * q.k, pu = v < 1 ? Math.round(v * 1000) / 1000 : r2(v);   // prix au m² : 3 décimales (0,072 €)
+  const pu = arrondiPu(prixUnitaire(p) * q.k), tempsU = (Number(p.temps) || 0) * q.k;
   return { id: uid(), presta: p.id, zone: z ? z.id : '', label: p.nom + (z && z.nom ? ` — ${z.nom}` : '') + (q.note ? ` (${q.note})` : ''),
-    qte: q.qte, unite: p.unite, pu, passages: passages || 1, sap: p.sap, minutes: r2((Number(p.temps) || 0) * q.k * q.qte) };
+    qte: q.qte, unite: p.unite, pu, passages: passages || 1, sap: p.sap, tempsU, minutes: r2(tempsU * q.qte) };
+}
+// temps par unité d'une ligne ; les lignes faites avant la version 1.3 ne l'ont pas : on le retrouve avec la quantité
+const tempsUnite = (l, qte) => l.tempsU != null ? Number(l.tempsU) || 0 : Number(qte) > 0 ? (Number(l.minutes) || 0) / Number(qte) : Number(l.minutes) || 0;
+// après une saisie dans une ligne de devis (avant = la valeur remplacée) :
+// - quantité changée : le temps suit ; - temps changé : le prix suit, sauf s'il est fixe ou a été tapé à la main
+function ajusterLigne(l, cle, avant) {
+  if (cle === 'qte') { l.tempsU = tempsUnite(l, avant); l.minutes = r2(l.tempsU * (Number(l.qte) || 0)); }
+  if (cle === 'minutes') {
+    const qte = Number(l.qte) || 0; if (!(qte > 0)) return;
+    const taux = (Number(root.entreprise.tauxHoraire) || 0) / 60, p = presta(l.presta), pu = Number(l.pu) || 0;
+    const ancienPu = arrondiPu(tempsUnite({ ...l, minutes: avant }, qte) * taux);
+    const fixe = p && ((p.prix !== '' && p.prix != null) || (p.id === 'deplacement' && root.entreprise.deplacement !== ''));
+    l.tempsU = (Number(l.minutes) || 0) / qte;
+    if (!fixe && taux > 0 && Math.abs(pu - ancienPu) <= 0.0006 + ancienPu * 0.01) l.pu = arrondiPu(l.tempsU * taux);
+  }
 }
 const totalLigne = l => r2((Number(l.qte) || 0) * (Number(l.pu) || 0) * (Number(l.passages) || 1));
 const estSap = l => root.entreprise.sap.actif && l.sap === 'oui';

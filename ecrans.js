@@ -6,6 +6,7 @@ const nomClient = c => c ? `${c.prenom || ''} ${c.nom || ''}`.trim() || 'Client 
 const devisDe = id => root.devis.find(d => d.id === id);
 const factureDe = id => root.factures.find(f => f.id === id);
 const STATUT_DEVIS = { brouillon: ['Brouillon', ''], pret: ['Prêt à envoyer', 'info'], envoye: ['Envoyé', 'info'], accepte: ['Accepté', 'ok'], refuse: ['Refusé', 'bad'] };
+const badgeDevis = d => d.statut === 'brouillon' && d.num ? badge('En modification', 'warn') : badge(...STATUT_DEVIS[d.statut]);
 const badge = (t, k) => `<span class="badge ${k || ''}">${esc(t)}</span>`;
 const sapBadge = s => root.entreprise.sap.actif ? badge(s === 'oui' ? 'SAP' : s === 'non' ? 'hors SAP' : 'SAP ?', s === 'oui' ? 'ok' : s === 'non' ? '' : 'warn') : '';
 const entrepriseIncomplete = () => !root.entreprise.nom || !root.entreprise.siren || !(Number(root.entreprise.tauxHoraire) > 0);
@@ -49,7 +50,9 @@ document.addEventListener('change', e => {
   const [genre, id, cle] = b.split(':'), o = cible(genre, id); if (!o) return;
   let v = el.type === 'checkbox' ? el.checked : el.value;
   if (el.dataset.t === 'n') v = v === '' ? '' : Number(String(v).replace(/\s/g, '').replace(',', '.')) || 0;
+  const avant = o[cle];
   o[cle] = v;
+  if (genre === 'dl') ajusterLigne(o, cle, avant);
   if (genre === 'ent' && cle === 'regime') root.entreprise.cotisations = (v === 'micro' ? COTIS_DEFAUT : COTIS_MSA).map(c => ({ ...c }));
   if (genre === 'fa' || genre === 'fl') { const f = factureDe(id.split('/')[0]); if (f) recalculerFacture(f); }
   save(); rendrePlusTard();
@@ -158,7 +161,7 @@ function ficheClient(c) {
     ${c.zones.map(z => ficheZone(c, z)).join('') || '<div class="vide">Aucune zone : ajoute la pelouse, les haies, les arbres…</div>'}
     <div class="ajout-zones">${Object.entries(ZONES).map(([t, z]) => `<button class="btn sec petit" data-act="zone+:${c.id}:${t}">+ ${z.ico} ${z.nom}</button>`).join('')}</div></div>
   <div class="card"><h2>📂 Son historique</h2>
-    ${devis.map(d => `<div>📝 <a href="#" data-act="devis:${d.id}">Devis ${esc(d.num || '(brouillon)')}</a> du ${fmtD(d.date)} — ${eur(totaux(d).ttc)} ${badge(...STATUT_DEVIS[d.statut])}</div>`).join('')}
+    ${devis.map(d => `<div>📝 <a href="#" data-act="devis:${d.id}">Devis ${esc(d.num || '(brouillon)')}</a> du ${fmtD(d.date)} — ${eur(totaux(d).ttc)} ${badgeDevis(d)}</div>`).join('')}
     ${inters.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 12).map(i => `<div>🌿 ${fmtD(i.date)} — ${esc(resumeLignes(i.lignes))} ${i.statut === 'faite' ? badge('faite', 'ok') : badge('prévue', 'info')}</div>`).join('')}
     ${facts.map(f => `<div>🧾 <a href="#" data-act="facture:${f.id}">${f.type === 'avoir' ? 'Avoir' : 'Facture'} ${esc(f.num || '(brouillon)')}</a> du ${fmtD(f.date)} — ${eur(f.ttc)} ${statutFacture(f)}</div>`).join('')}
     ${!devis.length && !facts.length && !inters.length ? '<div class="vide">Rien pour l\'instant.</div>' : ''}</div>`;
@@ -183,7 +186,7 @@ function renderDevis() {
   const d = devisDe(devisSel);
   $('#v-devis').innerHTML = `<div class="grid2"><div class="card liste"><h2>Mes devis</h2>
     <button class="btn" data-act="nouveau-devis" style="width:100%;margin-bottom:10px" ${root.clients.length ? '' : 'disabled title="Crée d\'abord un client"'}>+ Nouveau devis</button>
-    ${liste.map(x => `<button class="item ${x.id === devisSel ? 'on' : ''}" data-act="devis:${x.id}"><b>${esc(x.num || 'Brouillon')}</b> · ${esc(nomClient(clientDe(x.client)))}<div class="sous">${fmtD(x.date)} · ${eur(totaux(x).ttc)} ${badge(...STATUT_DEVIS[x.statut])}${x.type === 'contrat' ? ' ' + badge('contrat', 'info') : ''}</div></button>`).join('') || '<div class="vide">Pas encore de devis.</div>'}
+    ${liste.map(x => `<button class="item ${x.id === devisSel ? 'on' : ''}" data-act="devis:${x.id}"><b>${esc(x.num || 'Brouillon')}</b> · ${esc(nomClient(clientDe(x.client)))}<div class="sous">${fmtD(x.date)} · ${eur(totaux(x).ttc)} ${badgeDevis(x)}${x.type === 'contrat' ? ' ' + badge('contrat', 'info') : ''}</div></button>`).join('') || '<div class="vide">Pas encore de devis.</div>'}
   </div><div>${d ? ficheDevis(d) : `<div class="card vide">${root.clients.length ? 'Crée un devis.' : 'Crée d\'abord un client et son jardin.'}</div>`}</div></div>`;
 }
 function ficheDevis(d) {
@@ -191,7 +194,7 @@ function ficheDevis(d) {
   const clients = Object.fromEntries(root.clients.map(x => [x.id, nomClient(x)]));
   const passages = d.type === 'contrat';
   const min = minutesDoc(d);
-  let h = `<div class="card"><h2>📝 Devis ${esc(d.num || '(brouillon)')} ${badge(...STATUT_DEVIS[d.statut])}</h2>
+  let h = `<div class="card"><h2>📝 Devis ${esc(d.num || '(brouillon)')}${d.version > 1 ? ` — version ${d.version}` : ''} ${badgeDevis(d)}</h2>
     ${!(Number(root.entreprise.tauxHoraire) > 0) ? '<div class="note warn"><b>Taux horaire manquant</b>Indique ton taux horaire dans Réglages : sans lui, les prix calculés depuis le temps de travail restent à 0.</div>' : ''}
     <fieldset ${fige ? 'disabled' : ''} style="border:0;padding:0;margin:0"><div class="form"><label class="ch">Client${choix(k + 'client', d.client, clients)}</label>
     <label class="ch">Type${choix(k + 'type', d.type, { ponctuel: 'Travaux ponctuels', contrat: 'Contrat d\'entretien (plusieurs passages)' })}</label>
@@ -200,7 +203,8 @@ function ficheDevis(d) {
     ${passages ? `<label class="ch">Durée du contrat${champ(k + 'duree', d.duree, 'placeholder="ex. de mars à novembre 2027"')}</label>` : ''}
     <label class="ch large">Objet${champ(k + 'objet', d.objet, 'placeholder="ex. Entretien du jardin : tonte, taille de la haie"')}</label></div>
     ${coche(k + 'horsEtab', d.horsEtab, 'Devis signé chez le client (ou après sa visite chez lui) : délai de rétractation de 14 jours et formulaire joint')}</fieldset>
-    ${fige && d.statut !== 'accepte' ? '<p class="petit muted">Devis validé : pour le changer, fais « Dupliquer » et modifie la copie.</p>' : ''}</div>`;
+    ${fige && d.statut !== 'accepte' ? '<p class="petit muted">Tant que le client n\'a pas accepté ce devis, tu peux le changer : bouton « ✏️ Modifier ».</p>' : ''}
+    ${!fige && d.num ? `<div class="note warn"><b>Devis en cours de modification</b>Il garde son numéro. Quand tu as fini, appuie sur « Valider les modifications »${d.version > 1 ? ', puis renvoie-le au client : le PDF indique qu\'il remplace la version précédente' : ''}.</div>` : ''}</div>`;
   // construction depuis le jardin
   if (c && !fige) {
     d.choix = d.choix || {};
@@ -212,12 +216,14 @@ function ficheDevis(d) {
         + `<div class="boutons"><button class="btn" data-act="generer:${d.id}">Ajouter les prestations cochées au devis</button></div>`
         : `<div class="vide">Ce client n'a pas encore de zones. <a href="#" data-act="client:${c.id}">Mesure son jardin</a>.</div>`}</div>`;
   }
-  h += `<div class="card"><h2>Lignes du devis</h2><div class="tab-wrap"><table><tr><th>Désignation</th><th class="n">Quantité</th><th>Unité</th><th class="n">Prix unitaire</th>${passages ? '<th class="n">Passages</th>' : ''}<th class="n">Total</th>${root.entreprise.sap.actif ? '<th>SAP</th>' : ''}<th></th></tr>
+  h += `<div class="card"><h2>Lignes du devis</h2><div class="tab-wrap"><table><tr><th>Désignation</th><th class="n">Quantité</th><th>Unité</th><th class="n">Temps (min)</th><th class="n">Prix unitaire</th>${passages ? '<th class="n">Passages</th>' : ''}<th class="n">Total</th>${root.entreprise.sap.actif ? '<th>SAP</th>' : ''}<th></th></tr>
     ${d.lignes.map(l => { const b = `dl:${d.id}/${l.id}:`; return `<tr><td>${fige ? esc(l.label) : champ(b + 'label', l.label)}</td><td class="n">${fige ? num(l.qte, 2) : champN(b + 'qte', l.qte)}</td><td>${esc(l.unite)}</td>
+      <td class="n">${fige ? dureeTxt(Number(l.minutes) || 0) : champN(b + 'minutes', l.minutes) + (l.minutes >= 60 ? `<div class="petit muted">${dureeTxt(l.minutes)}</div>` : '')}</td>
       <td class="n">${fige ? eurPu(l.pu) : champN(b + 'pu', l.pu)}</td>${passages ? `<td class="n">${fige ? l.passages : champN(b + 'passages', l.passages)}</td>` : ''}<td class="n"><b>${eur(totalLigne(l))}</b></td>
       ${root.entreprise.sap.actif ? `<td>${fige ? sapBadge(l.sap) : choix(b + 'sap', l.sap, SAP_TXT)}</td>` : ''}<td>${fige ? '' : `<button class="btn danger petit" data-act="ligne-:${d.id}:${l.id}" title="Retirer">✕</button>`}</td></tr>`; }).join('')
-    || `<tr><td colspan="8" class="vide">Coche des prestations ci-dessus, ou ajoute une ligne.</td></tr>`}</table></div>
-    ${fige ? '' : `<div class="boutons"><select id="ajout-presta"><option value="">+ Ajouter une prestation…</option>${root.prestations.map(p => `<option value="${esc(p.id)}">${esc(p.nom)} (${esc(p.unite)})</option>`).join('')}<option value="libre">Ligne libre</option></select></div>`}
+    || `<tr><td colspan="9" class="vide">Coche des prestations ci-dessus, ou ajoute une ligne.</td></tr>`}</table></div>
+    ${fige ? '' : `<div class="boutons"><select id="ajout-presta"><option value="">+ Ajouter une prestation…</option>${root.prestations.map(p => `<option value="${esc(p.id)}">${esc(p.nom)} (${esc(p.unite)})</option>`).join('')}<option value="libre">Ligne libre</option></select></div>
+    <p class="petit muted">Le <b>temps</b> se change ligne par ligne, pour ce devis${passages ? ' (temps d\'un seul passage)' : ''} : le prix suit, sauf si tu as mis un prix fixe ou tapé le prix toi-même. Le client ne voit pas ce temps. Pour changer ton rythme sur tous les prochains devis : Réglages › Mes prestations.</p>`}
     <table class="totaux"><tr><td>Total HT</td><td class="n">${eur(t.ht)}</td></tr>${t.franchise ? '' : `<tr><td>TVA ${num(t.taux, 1)} %</td><td class="n">${eur(t.tva)}</td></tr>`}
     <tr class="fort"><td>${t.franchise ? 'Total à payer' : 'Total TTC'}</td><td class="n">${eur(t.ttc)}</td></tr>
     ${d.sapActif && t.sapTtc ? `<tr><td class="petit muted">dont services à la personne</td><td class="n petit">${eur(t.sapTtc)}</td></tr>` : ''}
@@ -230,14 +236,15 @@ function ficheDevis(d) {
 }
 function actionsDevis(d) {
   const b = [], s = d.statut;
-  if (s === 'brouillon') b.push(`<button class="btn" data-act="valider-devis:${d.id}" ${d.lignes.length ? '' : 'disabled'}>✔️ Valider le devis (numéro)</button>`);
+  if (s === 'brouillon') b.push(`<button class="btn" data-act="valider-devis:${d.id}" ${d.lignes.length ? '' : 'disabled'}>✔️ ${d.num ? 'Valider les modifications' : 'Valider le devis (numéro)'}</button>`);
+  if (s === 'pret' || s === 'envoye' || s === 'refuse') b.push(`<button class="btn sec" data-act="modifier-devis:${d.id}">✏️ Modifier</button>`);
   if (s !== 'brouillon') b.push(`<button class="btn sec" data-act="pdf-devis:${d.id}">📄 PDF</button>`, `<button class="btn sec" data-act="mail-devis:${d.id}">✉️ Envoyer</button>`);
   if (s === 'pret' || s === 'envoye') b.push(`<button class="btn" data-act="signer:${d.id}">✍️ Faire signer sur l'écran</button>`, `<button class="btn sec" data-act="accepte:${d.id}">Accepté (signé sur papier)</button>`, `<button class="btn danger" data-act="refuse:${d.id}">Refusé</button>`);
   if (s === 'pret') b.push(`<button class="btn sec" data-act="envoye:${d.id}">Noter comme envoyé</button>`);
   if (s === 'envoye') { const c = clientDe(d.client); b.push(`<button class="btn sec" data-act="relance:${d.id}">🔔 Relancer${c && c.email ? '' : ' (SMS)'}</button>`); }
   if (s === 'accepte') b.push(`<button class="btn" data-act="planifier:${d.id}">📅 Planifier ${d.type === 'contrat' ? 'les passages' : 'l\'intervention'}</button>`);
   b.push(`<button class="btn sec" data-act="dupliquer:${d.id}">Dupliquer</button>`);
-  if (s === 'brouillon') b.push(`<button class="btn danger" data-act="suppr-devis:${d.id}">Supprimer</button>`);
+  if (s === 'brouillon' && !d.num) b.push(`<button class="btn danger" data-act="suppr-devis:${d.id}">Supprimer</button>`);
   return b.join('');
 }
 document.addEventListener('change', e => {
@@ -283,9 +290,10 @@ async function envoyerPdf(promesse, nom, sujet, texte, to) {
   toast('📎 PDF téléchargé : joins-le au message avant d\'envoyer');
   return true;
 }
+const nomPdfDevis = d => `Devis-${d.num}${d.version > 1 ? `-v${d.version}` : ''}-${nomFichier(nomClient(clientDe(d.client)))}.pdf`;
 async function envoyerDevis(d) {
-  const c = clientDe(d.client), nom = `Devis-${d.num}-${nomFichier(nomClient(c))}.pdf`;
-  const ok = await envoyerPdf(pdfDevis(d), nom, `Devis ${d.num} — ${root.entreprise.nom}`, `Bonjour ${nomClient(c)},\n\nVeuillez trouver ci-joint mon devis n° ${d.num} pour ${d.objet || 'l\'entretien de votre jardin'}, d'un montant de ${eur(totaux(d).ttc)}.\n\nJe reste à votre disposition pour toute question.\n\n${signature()}`, c && c.email);
+  const c = clientDe(d.client), nom = nomPdfDevis(d), modifie = d.version > 1;
+  const ok = await envoyerPdf(pdfDevis(d), nom, `Devis ${d.num} — ${root.entreprise.nom}`, `Bonjour ${nomClient(c)},\n\nVeuillez trouver ci-joint mon devis ${modifie ? 'modifié ' : ''}n° ${d.num} pour ${d.objet || 'l\'entretien de votre jardin'}, d'un montant de ${eur(totaux(d).ttc)}.${modifie ? ' Il remplace celui que vous avez reçu.' : ''}\n\nJe reste à votre disposition pour toute question.\n\n${signature()}`, c && c.email);
   if (ok && d.statut === 'pret') { d.statut = 'envoye'; d.envoyeLe = today(); save(); renderTout(); }
 }
 const signature = () => `Cordialement,\n${root.entreprise.nom}${root.entreprise.tel ? '\n' + root.entreprise.tel : ''}`;
@@ -585,7 +593,14 @@ document.addEventListener('click', async e => {
       if (d.lignes.some(l => !(Number(l.pu) > 0)) && !confirm('Certaines lignes sont à 0 €. Valider quand même ?')) return;
       if (!d.num) d.num = prochainNumero('devis'); d.statut = 'pret'; save(); renderTout(); return toast(`✔️ Devis ${d.num} prêt : télécharge le PDF ou envoie-le`);
     }
-    case 'pdf-devis': return telechargerPdf(pdfDevis(d), `Devis-${d.num}-${nomFichier(nomClient(clientDe(d.client)))}.pdf`);
+    case 'modifier-devis': {
+      if (!['pret', 'envoye', 'refuse'].includes(d.statut)) return;   // accepté par le client : plus de modification
+      const dejaVu = d.statut !== 'pret';
+      if (dejaVu && !confirm(`Le client a déjà reçu le devis ${d.num}. Le modifier ? Il garde son numéro, passe en version ${(d.version || 1) + 1} à la date d'aujourd'hui, et il faudra le renvoyer au client.`)) return;
+      if (dejaVu) { d.version = (d.version || 1) + 1; d.date = today(); d.envoyeLe = ''; }
+      d.statut = 'brouillon'; d.choix = {}; save(); renderTout(); return toast('✏️ Tu peux modifier le devis');
+    }
+    case 'pdf-devis': return telechargerPdf(pdfDevis(d), nomPdfDevis(d));
     case 'mail-devis': return envoyerDevis(d);
     case 'envoye': d.statut = 'envoye'; d.envoyeLe = today(); save(); return renderTout();
     case 'accepte': if (!confirm('Le client a signé le devis sur papier ? Garde l\'exemplaire signé.')) return; d.statut = 'accepte'; d.accepteLe = today(); save(); renderTout(); return toast('🎉 Devis accepté !', true);
@@ -597,7 +612,7 @@ document.addEventListener('click', async e => {
       d.envoyeLe = today(); save(); return renderTout();
     }
     case 'planifier': if (d.planifie && !confirm('Ce devis est déjà au planning. Ajouter encore des interventions ?')) return; return planifier(d);
-    case 'dupliquer': { const n = { ...structuredClone(d), id: uid(), num: '', date: today(), statut: 'brouillon', signature: null, envoyeLe: '', accepteLe: '', planifie: false, choix: {} }; n.lignes.forEach(l => l.id = uid()); root.devis.push(n); devisSel = n.id; save(); return renderTout(); }
+    case 'dupliquer': { const n = { ...structuredClone(d), id: uid(), num: '', date: today(), statut: 'brouillon', signature: null, envoyeLe: '', accepteLe: '', planifie: false, version: 1, choix: {} }; n.lignes.forEach(l => l.id = uid()); root.devis.push(n); devisSel = n.id; save(); return renderTout(); }
     case 'suppr-devis': if (!confirm('Supprimer ce brouillon ?')) return; root.devis = root.devis.filter(x => x.id !== a); devisSel = null; save(); return renderTout();
     case 'sem': semaine = a === '0' ? lundiDe(today()) : addDays(semaine, Number(a)); return renderTout();
     case 'nouvelle-inter': return nouvelleIntervention(a);
